@@ -24,6 +24,18 @@ class Applicant {
 
 class LoanSystem {
 
+    // ---------------- HASHING ----------------
+    // HashMap used for fast interest rate lookup
+    static HashMap<Integer, Double> interestRates = new HashMap<>();
+
+    static{
+        interestRates.put(1,8.5);
+        interestRates.put(2,9.0);
+        interestRates.put(3,8.0);
+        interestRates.put(4,11.5);
+        interestRates.put(5,12.0);
+    }
+
     static String loanName(int type){
 
         switch(type){
@@ -32,22 +44,10 @@ class LoanSystem {
             case 3: return "Education Loan";
             case 4: return "Personal Loan";
             case 5: return "Business Loan";
+
+            // -------- DEFAULT CASE ADDED --------
+            default: return "Invalid Loan Type";
         }
-
-        return "";
-    }
-
-    static double interestRate(int type){
-
-        switch(type){
-            case 1: return 8.5;
-            case 2: return 9.0;
-            case 3: return 8.0;
-            case 4: return 11.5;
-            case 5: return 12.0;
-        }
-
-        return 10;
     }
 
     static boolean checkEligibility(Applicant a){
@@ -171,16 +171,21 @@ class LoanSystem {
                 }
 
                 break;
+
+            default:
+                System.out.println("Invalid loan type selected.");
+                return false;
         }
 
         if(eligible){
+
             System.out.println("\nResult: ELIGIBLE");
         }
         else{
 
             System.out.println("\nResult: NOT ELIGIBLE");
 
-            System.out.println("\nReason:");
+            System.out.println("\nReasons:");
 
             for(String r:reasons)
                 System.out.println(r);
@@ -199,6 +204,37 @@ class LoanSystem {
 
         return emi;
     }
+
+    // ---------------- BUBBLE SORT ----------------
+    // Sorting applicants by credit score
+    static void sortApplicants(LinkedList<Applicant> list){
+
+        for(int i=0;i<list.size()-1;i++){
+
+            for(int j=0;j<list.size()-i-1;j++){
+
+                if(list.get(j).creditScore < list.get(j+1).creditScore){
+
+                    Applicant temp=list.get(j);
+                    list.set(j,list.get(j+1));
+                    list.set(j+1,temp);
+                }
+            }
+        }
+    }
+
+    // ---------------- LINEAR SEARCH ----------------
+    // Searching applicant by name
+    static Applicant searchApplicant(LinkedList<Applicant> list,String name){
+
+        for(Applicant a:list){
+
+            if(a.name.equalsIgnoreCase(name))
+                return a;
+        }
+
+        return null;
+    }
 }
 
 public class Main {
@@ -206,6 +242,15 @@ public class Main {
     public static void main(String args[]){
 
         Scanner sc=new Scanner(System.in);
+
+        // ---------------- LINKED LIST ----------------
+        LinkedList<Applicant> applicants=new LinkedList<>();
+
+        // ---------------- QUEUE ----------------
+        Queue<Applicant> loanQueue=new LinkedList<>();
+
+        // ---------------- STACK ----------------
+        Stack<String> process=new Stack<>();
 
         System.out.println("------ Bank Loan Eligibility Checker ------");
 
@@ -219,6 +264,13 @@ public class Main {
         System.out.print("\nEnter choice: ");
         int loanType=sc.nextInt();
         sc.nextLine();
+
+        // -------- INVALID INPUT CHECK --------
+        if(loanType<1 || loanType>5){
+            System.out.println("\nInvalid loan type selected.");
+            System.out.println("Please restart the program and choose a valid option.");
+            return;
+        }
 
         System.out.println("\nEnter Customer Details");
 
@@ -242,24 +294,52 @@ public class Main {
 
         Applicant a=new Applicant(name,age,income,creditScore,loanAmount,tenure,loanType);
 
+        applicants.add(a);       // LinkedList insertion
+        loanQueue.add(a);        // Queue enqueue
+
         System.out.println("\nProcessing Application...");
 
-        System.out.println("\nLoan Type: "+LoanSystem.loanName(loanType));
-        System.out.println("Applicant: "+name);
-        System.out.println("Loan Amount: "+loanAmount);
-        System.out.println("Tenure: "+tenure+" years");
+        Applicant current=loanQueue.poll();   // Queue dequeue
 
-        boolean eligible=LoanSystem.checkEligibility(a);
+        System.out.println("\nLoan Type: "+LoanSystem.loanName(loanType));
+        System.out.println("Applicant: "+current.name);
+
+        boolean eligible=LoanSystem.checkEligibility(current);
+
+        // ---------------- STACK ----------------
+        process.push("Application Submitted");
+        process.push("Verification");
+        process.push("Approval");
 
         if(eligible){
 
-            double rate=LoanSystem.interestRate(loanType);
+            double rate=LoanSystem.interestRates.get(loanType);
 
             double emi=LoanSystem.calculateEMI(loanAmount,rate,tenure);
 
             System.out.println("\nInterest Rate: "+rate+"%");
             System.out.println("Estimated EMI: "+Math.round(emi));
         }
+
+        // sorting applicants
+        LoanSystem.sortApplicants(applicants);
+
+        // searching applicant
+        System.out.print("\nSearch Applicant Name: ");
+        sc.nextLine();
+        String searchName=sc.nextLine();
+
+        Applicant result=LoanSystem.searchApplicant(applicants,searchName);
+
+        if(result!=null)
+            System.out.println("Applicant Found: "+result.name);
+        else
+            System.out.println("Applicant Not Found");
+
+        System.out.println("\nProcessing Stages (Stack):");
+
+        while(!process.isEmpty())
+            System.out.println(process.pop());
 
         System.out.println("\nThank you for using Bank Loan Eligibility System");
     }
